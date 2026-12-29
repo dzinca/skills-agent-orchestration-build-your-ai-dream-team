@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f3f6fb" />
+    <title>Project Pulse</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script>
+      const requiredFields = [
+        "name",
+        "owner",
+        "status",
+        "recentActivity",
+        "priority",
+        "summary",
+      ];
+
+      const toneForStatus = (status) => {
+        const normalizedStatus = status.trim().toLowerCase();
+        if (["on track", "active", "complete", "completed"].includes(normalizedStatus)) {
+          return "positive";
+        }
+        if (["at risk", "at-risk", "in progress"].includes(normalizedStatus)) {
+          return "caution";
+        }
+        if (["blocked", "delayed"].includes(normalizedStatus)) {
+          return "critical";
+        }
+        return "neutral";
+      };
+
+      const toneForPriority = (priority) => {
+        const normalizedPriority = priority.trim().toLowerCase();
+        if (["critical", "high"].includes(normalizedPriority)) {
+          return "critical";
+        }
+        if (normalizedPriority === "medium") {
+          return "caution";
+        }
+        if (["low", "normal"].includes(normalizedPriority)) {
+          return "positive";
+        }
+        return "neutral";
+      };
+
+      const createElement = (tagName, className, text) => {
+        const element = document.createElement(tagName);
+        element.className = className;
+        element.textContent = text;
+        return element;
+      };
+
+      const createBadge = (label, value, className, tone) => {
+        const badge = createElement("span", className, value);
+        badge.dataset.tone = tone;
+        badge.setAttribute("aria-label", `${label}: ${value}`);
+        return badge;
+      };
+
+      const createProjectCard = (project, index) => {
+        const card = document.createElement("article");
+        card.className = "project-card";
+        card.setAttribute("aria-labelledby", `project-name-${index}`);
+
+        const header = document.createElement("div");
+        header.className = "project-card__header";
+
+        const name = createElement("h3", "project-card__name", project.name);
+        name.id = `project-name-${index}`;
+        header.append(
+          name,
+          createBadge(
+            "Status",
+            project.status,
+            "status-badge",
+            toneForStatus(project.status),
+          ),
+        );
+
+        const owner = document.createElement("p");
+        owner.className = "project-card__owner";
+        owner.append(
+          createElement("span", "project-card__label", "Project owner"),
+          document.createTextNode(project.owner),
+        );
+
+        const summary = createElement(
+          "p",
+          "project-card__summary",
+          project.summary,
+        );
+
+        const activity = document.createElement("div");
+        activity.className = "project-card__activity";
+        activity.append(
+          createElement("h4", "project-card__label", "Recent activity"),
+          createElement("p", "", project.recentActivity),
+        );
+
+        const meta = document.createElement("div");
+        meta.className = "project-card__meta";
+        meta.append(
+          createElement("span", "project-card__label", "Priority"),
+          createBadge(
+            "Priority",
+            project.priority,
+            "priority-badge",
+            toneForPriority(project.priority),
+          ),
+        );
+
+        card.append(header, owner, summary, activity, meta);
+        return card;
+      };
+
+      const showMessage = (message, isError = false) => {
+        const messageElement = document.querySelector("#dashboard-message");
+        messageElement.textContent = message;
+        messageElement.classList.toggle("is-error", isError);
+        messageElement.hidden = false;
+      };
+
+      const loadProjects = async () => {
+        const response = await fetch("./project-data.json", {
+          headers: { Accept: "application/json" },
+        });
+        if (!response.ok) {
+          throw new Error(`Project data request failed (${response.status}).`);
+        }
+
+        const data = await response.json();
+        if (!Array.isArray(data.projects)) {
+          throw new Error('Project data must contain a "projects" array.');
+        }
+
+        const hasInvalidProject = data.projects.some(
+          (project) =>
+            !project ||
+            typeof project !== "object" ||
+            requiredFields.some(
+              (field) =>
+                typeof project[field] !== "string" ||
+                project[field].trim().length === 0,
+            ),
+        );
+        if (hasInvalidProject) {
+          throw new Error("A project is missing one or more required text fields.");
+        }
+
+        const projectGrid = document.querySelector("#project-grid");
+        if (data.projects.length === 0) {
+          showMessage("No projects have been added yet.");
+          return;
+        }
+
+        const cards = data.projects.map(createProjectCard);
+        projectGrid.replaceChildren(...cards);
+        document.querySelector("#dashboard-message").hidden = true;
+      };
+
+      document.addEventListener("DOMContentLoaded", () => {
+        loadProjects().catch((error) => {
+          console.error("Unable to load Project Pulse project data.", error);
+          showMessage(`Unable to load project data. ${error.message}`, true);
+        });
+      });
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#project-grid">Skip to projects</a>
+    <main class="dashboard">
+      <header class="dashboard__header">
+        <p class="dashboard__eyebrow">Mona's team overview</p>
+        <h1 class="dashboard__title">Project Pulse</h1>
+        <p class="dashboard__intro">
+          A clear snapshot of what the team is building, what needs attention,
+          and what moved forward recently.
+        </p>
+      </header>
+
+      <section class="dashboard__projects" aria-labelledby="projects-heading">
+        <div class="dashboard__section-heading">
+          <div>
+            <p class="dashboard__eyebrow">The latest</p>
+            <h2 id="projects-heading">Projects</h2>
+          </div>
+          <p class="dashboard__section-note">Status, ownership, and next signals</p>
+        </div>
+        <p
+          id="dashboard-message"
+          class="dashboard-message"
+          role="status"
+          aria-live="polite"
+        >
+          Loading project updates...
+        </p>
+        <div id="project-grid" class="project-grid"></div>
+      </section>
+    </main>
+  </body>
+</html>

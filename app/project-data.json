@@ -1,0 +1,36 @@
+{
+  "projects": [
+    {
+      "name": "Atlas API",
+      "owner": "Mona Patel",
+      "status": "On track",
+      "recentActivity": "API handoff notes were updated this morning.",
+      "priority": "High",
+      "summary": "A dependable service layer for the next wave of product features."
+    },
+    {
+      "name": "Mobile Onboarding",
+      "owner": "Jordan Lee",
+      "status": "In progress",
+      "recentActivity": "The revised welcome flow is ready for team feedback.",
+      "priority": "Medium",
+      "summary": "Help new members reach their first successful project setup sooner."
+    },
+    {
+      "name": "Analytics Refresh",
+      "owner": "Sam Rivera",
+      "status": "At risk",
+      "recentActivity": "The event taxonomy review is waiting on two decisions.",
+      "priority": "High",
+      "summary": "Make product usage trends easier for teams to understand and act on."
+    },
+    {
+      "name": "Reliability Sprint",
+      "owner": "Avery Chen",
+      "status": "Active",
+      "recentActivity": "The latest health check closed three follow-up items.",
+      "priority": "Low",
+      "summary": "Reduce recurring support issues and keep core workflows healthy."
+    }
+  ]
+}
